@@ -22,6 +22,7 @@ data:
     autoCreateTopicEnable=true
     autoCreateSubscriptionGroup=true
     brokerIP1=127.0.0.1
+    useServerSideResetOffset=true
 ---
 apiVersion: apps/v1
 kind: Deployment
