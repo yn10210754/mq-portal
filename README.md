@@ -98,10 +98,17 @@ kubectl -n rocketmq get pods
 
 ### 2. 构建并运行
 
+Windows 下一键启动（自动拉起 Docker Desktop 并启动应用）：
+
+```
+scripts\start.bat
+```
+
+或手动：
+
 ```bash
-export JAVA_HOME="C:/Users/Administrator/.jdks/ms-17.0.16"   # Windows 下显式指定 JDK 17
 mvn clean package
-java -jar target/mq-portal-0.1.0.jar
+java -jar target/mq-portal-0.1.0.jar    # 需要 JDK 17+
 ```
 
 应用启动后：
