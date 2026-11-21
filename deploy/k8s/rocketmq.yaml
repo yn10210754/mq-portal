@@ -46,6 +46,17 @@ spec:
           image: apache/rocketmq:5.1.4
           command: ["sh", "mqnamesrv"]
 ---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: broker-store
+  namespace: rocketmq
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -53,6 +64,8 @@ metadata:
   namespace: rocketmq
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: broker
@@ -70,7 +83,12 @@ spec:
           volumeMounts:
             - name: conf
               mountPath: /etc/rocketmq
+            - name: store
+              mountPath: /home/rocketmq/store
       volumes:
         - name: conf
           configMap:
             name: broker-conf
+        - name: store
+          persistentVolumeClaim:
+            claimName: broker-store
