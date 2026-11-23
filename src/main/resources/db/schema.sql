@@ -24,11 +24,10 @@ CREATE TABLE IF NOT EXISTS metrics_snapshot (
     consumer_group VARCHAR(128),
     metric_type VARCHAR(32) NOT NULL,
     metric_value BIGINT NOT NULL,
-    created_at TIMESTAMP NOT NULL
+    created_at TIMESTAMP NOT NULL,
+    KEY idx_metrics_topic_time (topic, created_at),
+    KEY idx_metrics_group_time (consumer_group, created_at)
 );
-
-CREATE INDEX IF NOT EXISTS idx_metrics_topic_time ON metrics_snapshot (topic, created_at);
-CREATE INDEX IF NOT EXISTS idx_metrics_group_time ON metrics_snapshot (consumer_group, created_at);
 
 CREATE TABLE IF NOT EXISTS audit_log (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -36,11 +35,10 @@ CREATE TABLE IF NOT EXISTS audit_log (
     module VARCHAR(64) NOT NULL,
     action VARCHAR(64) NOT NULL,
     method VARCHAR(255),
-    params CLOB,
+    params TEXT,
     success BOOLEAN NOT NULL,
-    error_message CLOB,
+    error_message TEXT,
     duration_ms BIGINT NOT NULL,
-    created_at TIMESTAMP NOT NULL
+    created_at TIMESTAMP NOT NULL,
+    KEY idx_audit_username_time (username, created_at)
 );
-
-CREATE INDEX IF NOT EXISTS idx_audit_username_time ON audit_log (username, created_at);

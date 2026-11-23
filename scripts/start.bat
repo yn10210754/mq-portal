@@ -25,4 +25,5 @@ if not exist target\mq-portal-0.1.0.jar (
 )
 
 echo [start] launching mq-portal at http://localhost:8080 ...
-"%JAVA_BIN%" -jar target\mq-portal-0.1.0.jar
+if "%1"=="mysql" (set "EXTRA_ARGS=--spring.profiles.active=mysql") else (set "EXTRA_ARGS=")
+"%JAVA_BIN%" -jar target\mq-portal-0.1.0.jar %EXTRA_ARGS%

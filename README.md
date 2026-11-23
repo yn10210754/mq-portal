@@ -101,7 +101,8 @@ kubectl -n rocketmq get pods
 Windows 下一键启动（自动拉起 Docker Desktop 并启动应用）：
 
 ```
-scripts\start.bat
+scripts\start.bat          # 默认 H2 嵌入式库，零依赖演示
+scripts\start.bat mysql    # 切换到本地 MySQL（配置见 application-mysql.yml）
 ```
 
 或手动：
