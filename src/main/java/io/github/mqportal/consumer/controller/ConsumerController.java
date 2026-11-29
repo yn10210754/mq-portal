@@ -3,11 +3,14 @@ package io.github.mqportal.consumer.controller;
 import io.github.mqportal.audit.AuditLog;
 import io.github.mqportal.common.Result;
 import io.github.mqportal.consumer.dto.ConnectionVO;
+import io.github.mqportal.consumer.dto.ConsumeVerifyRequest;
+import io.github.mqportal.consumer.dto.ConsumeVerifyResultVO;
 import io.github.mqportal.consumer.dto.ConsumeStatsVO;
 import io.github.mqportal.consumer.dto.CreateGroupRequest;
 import io.github.mqportal.consumer.dto.GroupVO;
 import io.github.mqportal.consumer.dto.RetryTopicVO;
 import io.github.mqportal.consumer.service.ConsumerService;
+import io.github.mqportal.consumer.service.ConsumerVerifyService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -27,8 +30,17 @@ public class ConsumerController {
 
     private final ConsumerService consumerService;
 
-    public ConsumerController(ConsumerService consumerService) {
+    private final ConsumerVerifyService consumerVerifyService;
+
+    public ConsumerController(ConsumerService consumerService, ConsumerVerifyService consumerVerifyService) {
         this.consumerService = consumerService;
+        this.consumerVerifyService = consumerVerifyService;
+    }
+
+    @PostMapping("/verify")
+    @AuditLog(module = "consumer", action = "verify")
+    public Result<ConsumeVerifyResultVO> verify(@Valid @RequestBody ConsumeVerifyRequest request) {
+        return Result.ok(consumerVerifyService.verify(request));
     }
 
     @GetMapping
