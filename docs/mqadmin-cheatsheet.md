@@ -27,7 +27,8 @@ mqadmin topicStatus -n 127.0.0.1:9876 -t ORDER_TOPIC
 # 手动建/改 topic（-b 指定 broker；-r/-w 读写队列数；-p 权限 6=RW 4=R 2=W）
 mqadmin updateTopic -n 127.0.0.1:9876 -b 127.0.0.1:10911 -t MY_TOPIC -r 8 -w 8
 
-# 删 topic（broker 和 nameserver 都要清，mq-portal 里封装了两步）
+# 删 topic（CLI 一条命令内部会同时清 broker 数据和 nameserver 路由；
+# mq-portal 在 Java 侧分两步调 API：deleteTopicInBroker + deleteTopicInNameServer）
 mqadmin deleteTopic -n 127.0.0.1:9876 -c DefaultCluster -t MY_TOPIC
 ```
 
