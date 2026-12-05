@@ -97,6 +97,17 @@ public class MqAdminService {
         return invoke("viewMessage", () -> admin.viewMessage(msgId));
     }
 
+    public MessageExt queryMessageByUniqKey(String topic, String uniqKey) {
+        return invoke("queryMessageByUniqKey", () -> {
+            long begin = System.currentTimeMillis() - 3L * 24 * 60 * 60 * 1000;
+            QueryResult result = admin.queryMessageByUniqKey(topic, uniqKey, 1, begin, Long.MAX_VALUE);
+            if (result == null || result.getMessageList() == null || result.getMessageList().isEmpty()) {
+                return null;
+            }
+            return result.getMessageList().get(0);
+        });
+    }
+
     public ConsumeMessageDirectlyResult consumeMessageDirectly(String msgId, String consumerGroup, String brokerName) {
         return invoke("consumeMessageDirectly", () -> admin.consumeMessageDirectly(msgId, consumerGroup, brokerName));
     }

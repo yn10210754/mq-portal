@@ -52,8 +52,9 @@ public class MessageController {
     }
 
     @GetMapping("/{msgId}")
-    public Result<MessageVO> detail(@PathVariable String msgId) {
-        return Result.ok(messageService.detail(msgId));
+    public Result<MessageVO> detail(@PathVariable String msgId,
+                                    @RequestParam(required = false) String topic) {
+        return Result.ok(messageService.detail(msgId, topic));
     }
 
     @PostMapping("/dead-letter/resend")
