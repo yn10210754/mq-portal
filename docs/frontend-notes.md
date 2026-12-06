@@ -1,11 +1,11 @@
 # 前端知识萃取笔记（mq-portal/ui）
 
 > 定位：前端不是主线，这一页只沉淀**可迁移、面试能讲**的架构概念。
-> 代码细节回 `ui/` 里看，这里只讲"为什么"。
+> 代码细节回 [ui/](../ui/) 里看，这里只讲"为什么"。
 
 ## 1. 拦截器模式（axios interceptor ≈ Servlet Filter / Spring 拦截器）
 
-前端所有请求走一个 axios 实例（`ui/src/api/request.js`），两层拦截器：
+前端所有请求走一个 axios 实例（[ui/src/api/request.js](../ui/src/api/request.js)），两层拦截器：
 
 - **请求拦截器**：统一注入 `Authorization: Bearer <token>`——等价于后端的 Filter 统一做认证，业务代码零感知
 - **响应拦截器**：统一解包 `Result<T>`（code==0 才放行 data）、统一错误提示、401 清 token 跳登录、403 提示无权限
