@@ -45,7 +45,7 @@ class UserServiceImpl$$EnhancerByCGLIB extends UserServiceImpl
 ### 第二类：代理在，但调用绕过了它
 
 3. **自调用**：`this.methodB()` 的 this 是原始对象不是代理 → methodB 增强被绕过
-   - 解法：self-injection（注入自身，调用走代理）；或拆到另一个 Bean；或 `AopContext.currentProxy()`
+   - 解法：self-injection（注入自身，调用走代理）；或拆到另一个 Bean；或 `AopContext.currentProxy()`（示例见文末附录）
 4. 方法非 public：Spring 事务只拦截 **public** 方法，注解静默无效
 5. 方法是 `final`：CGLIB 不能重写 → 静默无效（JDK 代理则因接口上看不到该方法）
 
@@ -58,3 +58,100 @@ class UserServiceImpl$$EnhancerByCGLIB extends UserServiceImpl
 ## 三、面试答法（体现机制理解，而非背八股）
 
 > 「事务失效我按机制分三类：代理没生成（非容器对象、final 类）、调用绕过代理（自调用、非 public、final 方法）、拦截了但语义不符（异常被吞、受检异常默认不回滚、多线程 ThreadLocal 隔离）。前两类都能从 JDK 组合转发 / CGLIB 继承重写这两个机制直接推出来。」
+
+## 附录：自调用失效的三种解法（示例）
+
+问题现场：批量方法内部直接调 `@Transactional` 方法，事务失效。
+
+```java
+@Service
+public class OrderService {
+    public void createBatch(List<Order> orders) {
+        for (Order order : orders) {
+            createOne(order);   // ⚠️ this.createOne()，没走代理，事务失效
+        }
+    }
+
+    @Transactional
+    public void createOne(Order order) { ... }
+}
+```
+
+### 解法 1：self-injection（注入自己的代理）
+
+```java
+@Service
+public class OrderService {
+    private final OrderService self;
+
+    // @Lazy 必须加：启动时自己还没创建完，延迟到首次使用，打破循环依赖
+    public OrderService(@Lazy OrderService self) {
+        this.self = self;
+    }
+
+    public void createBatch(List<Order> orders) {
+        for (Order order : orders) {
+            self.createOne(order);   // 通过代理对象调用，事务生效
+        }
+    }
+
+    @Transactional
+    public void createOne(Order order) { ... }
+}
+```
+
+### 解法 2：拆到另一个 Bean（最推荐，架构上也更干净）
+
+跨 Bean 调用天然走代理。自调用问题往往说明职责该拆了——批量编排和单条写入本来就是两件事。
+
+```java
+@Service
+@RequiredArgsConstructor
+public class OrderService {
+    private final OrderWriter orderWriter;   // Lombok 为 final 字段生成构造器
+                                             // 单构造器 Spring 自动注入，不用 @Autowired
+
+    public void createBatch(List<Order> orders) {
+        orders.forEach(orderWriter::createOne);  // 跨 Bean，必走代理
+    }
+}
+
+@Service
+@RequiredArgsConstructor
+public class OrderWriter {
+    private final OrderMapper orderMapper;
+
+    @Transactional
+    public void createOne(Order order) { ... }
+}
+```
+
+### 解法 3：AopContext.currentProxy()（不改结构，但侵入代码）
+
+```java
+@Service
+@EnableAspectJAutoProxy(exposeProxy = true)   // 必须显式开启
+public class OrderService {
+    public void createBatch(List<Order> orders) {
+        OrderService proxy = (OrderService) AopContext.currentProxy();  // 从 ThreadLocal 取当前代理
+        for (Order order : orders) {
+            proxy.createOne(order);   // 走代理，事务生效
+        }
+    }
+
+    @Transactional
+    public void createOne(Order order) { ... }
+}
+```
+
+原理：Spring 把当前代理放在 ThreadLocal；忘开 exposeProxy 会抛 IllegalStateException；业务代码与 AOP 框架强耦合。
+
+### 取舍
+
+**优先拆 Bean**（解法 2），同时解决设计与事务问题；小改动用 self-injection；AopContext 是逃生门，生产代码少用。
+
+### 相关：为什么用 final + 构造器注入
+
+- `@RequiredArgsConstructor`（Lombok）为所有 `final` 字段生成构造器，等价于项目里 AuthController 的手写构造器
+- Spring 4.3+ 单构造器自动注入，`@Autowired` 可省
+- final + 构造器 vs 字段注入：依赖不可变、脱离 Spring 可构造（单测友好）、IDE 可分析、循环依赖变成启动期报错
